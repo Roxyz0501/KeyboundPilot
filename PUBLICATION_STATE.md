@@ -1,3 +1,10 @@
+## 2026-12-12 — Keybound Pilot 1.0.17.10 performance update
+
+- [Public prerelease](https://github.com/Roxyz0501/KeyboundPilot/releases/tag/v1.0.17.10) and [ZIP](https://github.com/Roxyz0501/KeyboundPilot/releases/download/v1.0.17.10/KeyboundPilot-1.0.17.10.zip). Source and tag `5d6ed5648c0ddece84ec2998e7254bd0db6c6142`. Distribution index `f1fe07b6defef25b546d9fadbaa63723476ac867`. Confirmed only the KeyboundPilot entry changed after refreshing the conflicting blob.
+- Reduced idle polling, target decoding and per-frame allocations. Preserved pause and submission deadlines, live pre-send checks, storage and shared UI. Unchanged template and shared file hashes. No new runtime network or storage activity.
+- .NET 10.0.12 Release, seven-run medians. Same-character polling 32 → 0 B per call, cast checks 192 → 0 B per call. Eight synthetic slots, 6,000 frames at 60 Hz, 100 ms keys and 200 ms between submissions. Direct typing replay 21,431.86 → 592.20 B per frame for the measured components with the same trace. Offline measurements only.
+- Clean Release build, 748 regression checks, 14,400 target comparisons and native seven-language fixtures passed. Live gameplay not tested. Verified repository, PNG, tag, README, ZIP, DLL, manifest and all three URLs in main via GitHub API and pinned index. ZIP 260332 bytes, SHA-256 `ad8b555dcb76a50afb35ea8e91b0f27420b0ed742492b816b7f0977bb8eba0ac`.
+
 ## 2026-11-23 - Keybound Pilot 1.0.17.9 shared Information tab
 
 - Release: https://github.com/Roxyz0501/KeyboundPilot/releases/tag/v1.0.17.9
