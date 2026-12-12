@@ -34,6 +34,12 @@ public sealed class FocusAcquisition
     public void Reset() {Attempts=0;observeAfter=retryAfter=0;}
     public FocusResult Step(long now,bool focused,Action request)
     {
+        var result=Step(now,focused);
+        if(result==FocusResult.Requested)request();
+        return result;
+    }
+    internal FocusResult Step(long now,bool focused)
+    {
         if(focused) {Reset();return FocusResult.Ready;}
         if(now<observeAfter)return FocusResult.Waiting;
         if(Attempts>=3)
@@ -42,6 +48,6 @@ public sealed class FocusAcquisition
             if(now<retryAfter)return FocusResult.Exhausted;
             Reset();
         }
-        Attempts++;observeAfter=now+250;request();return FocusResult.Requested;
+        Attempts++;observeAfter=now+250;return FocusResult.Requested;
     }
 }

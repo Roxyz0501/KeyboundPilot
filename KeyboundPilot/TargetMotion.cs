@@ -6,15 +6,30 @@ public sealed class TargetMotion
     public void Clear()=>positions.Clear();
     public IReadOnlyList<KtgWord> Update(long now,IReadOnlyList<KtgWord> words)
     {
-        foreach(var id in positions.Keys.ToArray())if(!words.Any(x=>x.Visible && x.EntityId==id))positions.Remove(id);
-        return words.Select(word=>
+        foreach(var id in positions.Keys)
         {
-            if(!word.Visible || word.ScreenY<=0)return word with {Moving=false};
-            var moved=positions.TryGetValue(word.EntityId,out var prior)?prior.Moved:long.MinValue;
-            if(positions.ContainsKey(word.EntityId) && (Math.Abs(word.ScreenX-prior.X)>=2 || Math.Abs(word.ScreenY-prior.Y)>=2))moved=now;
-            // Retain the baseline until a meaningful change, so slow sub-pixel movement accumulates.
-            if(!positions.ContainsKey(word.EntityId) || moved==now)positions[word.EntityId]=(word.ScreenX,word.ScreenY,moved);
-            return word with {Moving=moved!=long.MinValue && now-moved<=2000};
-        }).ToArray();
+            var visible=false;
+            for(var i=0;i<words.Count;i++)
+                if(words[i].Visible && words[i].EntityId==id){visible=true;break;}
+            if(!visible)positions.Remove(id);
+        }
+        if(words.Count==0)return [];
+        var result=new KtgWord[words.Count];
+        for(var i=0;i<words.Count;i++)
+        {
+            var word=words[i];
+            var moving=false;
+            if(word.Visible && word.ScreenY>0)
+            {
+                var known=positions.TryGetValue(word.EntityId,out var prior);
+                var moved=known?prior.Moved:long.MinValue;
+                if(known && (Math.Abs(word.ScreenX-prior.X)>=2 || Math.Abs(word.ScreenY-prior.Y)>=2))moved=now;
+                // Retain the baseline until a meaningful change, so slow movement accumulates.
+                if(!known || moved==now)positions[word.EntityId]=(word.ScreenX,word.ScreenY,moved);
+                moving=moved!=long.MinValue && now-moved<=2000;
+            }
+            result[i]=word.Moving==moving?word:word with {Moving=moving};
+        }
+        return result;
     }
 }

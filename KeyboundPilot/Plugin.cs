@@ -28,6 +28,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly LocalizedFonts fonts;
     private readonly GameReader reader;
     private readonly TypingSession typing = new();
+    private readonly Func<char,bool> sendKey;
+    private readonly System.Action onSubmitted;
+    private bool hasContentState,loopCleanupPending;
     private readonly ImeInput ime = new();
     private readonly EncounterPolicy encounter = new();
     private readonly AutomationLifecycle automation = new();
@@ -128,6 +131,8 @@ public sealed class Plugin : IDalamudPlugin
             settings.Update(config);
         }
         reader = new GameReader(gui);
+        sendKey=SendKey;
+        onSubmitted=()=>activity.OnSubmission(Environment.TickCount64,ContentActivity.Touch);
         scoreReader=new ScoreReader(gui);
         exchangeCatalog=new(data);exchangeShop=new(gui,objects,pi,exchangeCatalog);
         exchangeHoldings=new(data,exchangeCatalog.Items);this.addonLifecycle=addonLifecycle;
@@ -193,6 +198,9 @@ public sealed class Plugin : IDalamudPlugin
     }
     private void PauseByUser(){activity.End();loop.Pause();typing.PauseByUser();controlGate="ManualPause";Keyboard.Release(true);}
     private void ResumeLoop(){activity.Begin();loop.Resume();typing.ResumeByUser();reader.ResetFocus();}
+    private bool SendKey(char c)=>!stopping && !Loading && IsContent() && !UiBlocked && !encounter.Paused(Environment.TickCount64)
+        && reader.FocusedNow() && (c=='\b' || reader.StillVisible(typing.CurrentWord,currentEntity))
+        && (config.DirectInput?reader.SendDirect(c):(c==TypingSession.LatinModeKey?ime.Prepare(false):Keyboard.Send(c,typing.ExactCase)));
     private void UpdateCore()
     {
         if(stopping)return;
@@ -212,8 +220,15 @@ public sealed class Plugin : IDalamudPlugin
             if(loopWasActive && !loop.Active)RefreshHoldings();
             loopWasActive=loop.Active;
 
-            if(!inGame) {automation.Reset();reader.Clear();encounter.Reset();if(typing.Running){typing.Stop("Completed");controlGate="OutsideContent";}return;}
-            var needsRead=inGame && (typing.Running || loop.Active || activity.Requested || (open && config.ShowDebug) || (config.AutoStart && !automation.Consumed));
+            if(!inGame)
+            {
+                automation.Reset();
+                if(hasContentState){reader.Clear();encounter.Reset();hasContentState=false;}
+                if(typing.Running){typing.Stop("Completed");controlGate="OutsideContent";}
+                return;
+            }
+            hasContentState=true;
+            var needsRead=typing.Running || loop.Active || activity.Requested || (open && config.ShowDebug) || (config.AutoStart && !automation.Consumed);
             if(needsRead && !Loading && now-scanned>=50) {reader.Refresh(config.ExcludeUnseenPrompts,config.LowHpEnabled);visuallyObstructed=objects.LocalPlayer?.StatusList.Any(s=>VisualObstruction.IsStatus(s.StatusId)) == true;scanned=now;}
             if(reader.ContentComplete) {activity.End();automation.Suppress();typing.Stop("Completed");controlGate="ContentComplete";Keyboard.Release(true);return;}
             if(encounter.Update(now,reader.Enemies))diagnostics.Event("input_prohibition_cast_end",new {waitMs=4000,source="cast_disappeared_after_90_percent"});
@@ -236,7 +251,7 @@ public sealed class Plugin : IDalamudPlugin
             {
                 reader.ResetFocus();
                 Keyboard.Release(true);
-                typing.Tick(now,true,null,false,config.MinimumMs,config.MaximumMs,_=>false,paused:true);return;
+                typing.BeginTick(now,true,paused:true);return;
             }
             var paused=encounter.Paused(now) || typing.ManualPaused || (config.DirectInput && ime.Inspect(true).Composing);
             var focused=!typing.NeedsInputFocus || (!paused && reader.EnsureFocus(now));
@@ -256,11 +271,14 @@ public sealed class Plugin : IDalamudPlugin
             controlGate=typing.ManualPaused?"ManualPause":paused?"JammerWait":!focused?"FocusWait":"Typing";
             var inputSettings=config.ResolveInput(visuallyObstructed,reader.HealthPercent);
             typing.ConfigureMistypes(inputSettings.MistypeEnabled,inputSettings.TypoMin,inputSettings.TypoMax);
-            typing.Tick(now,true,reader.Words.FirstOrDefault(),reader.StillVisible(typing.CurrentWord,currentEntity),
-                inputSettings.MinimumMs,inputSettings.MaximumMs,c=>!stopping && !Loading && IsContent() && !UiBlocked && !encounter.Paused(Environment.TickCount64)
-                    && reader.FocusedNow() && (c=='\b' || reader.StillVisible(typing.CurrentWord,currentEntity)) && (config.DirectInput?reader.SendDirect(c):(c==TypingSession.LatinModeKey?ime.Prepare(false):Keyboard.Send(c,typing.ExactCase))),
-                paused:paused || !focused,composing:imeState.Composing,evaluated:reader.EvaluatedText(),betweenWordsMs:inputSettings.WaitMin,directInput:config.DirectInput,betweenWordsMaximumMs:inputSettings.WaitMax,onSubmitted:()=>activity.OnSubmission(Environment.TickCount64,ContentActivity.Touch));
-            if(previousWord.Length==0 && typing.CurrentWord.Length>0)currentEntity=reader.Source(typing.CurrentWord);
+            if(typing.BeginTick(now,true,paused || !focused))
+            {
+                var candidate=previousWord.Length==0 && reader.Words.Count!=0?reader.Words[0]:null;
+                var visible=previousWord.Length!=0 && reader.StillVisible(previousWord,currentEntity);
+                typing.TickReady(now,candidate,visible,inputSettings.MinimumMs,inputSettings.MaximumMs,sendKey,
+                    imeState.Composing,reader.EvaluatedText(),inputSettings.WaitMin,config.DirectInput,inputSettings.WaitMax,onSubmitted);
+                if(previousWord.Length==0 && typing.CurrentWord.Length>0)currentEntity=reader.Source(typing.CurrentWord);
+            }
             failures=0;
         }
         catch(Exception ex)
@@ -304,7 +322,17 @@ public sealed class Plugin : IDalamudPlugin
     }
     private void UpdateLoop(long now)
     {
-        if(!loop.Active){loopUi.CancelQueuePreparation();exchangeShop.Suspend();if(exchangeSession.Active)exchangeSession.Fail();return;}
+        if(!loop.Active)
+        {
+            if(loopCleanupPending || exchangeSession.Active)
+            {
+                loopUi.CancelQueuePreparation();exchangeShop.Suspend();
+                if(exchangeSession.Active)exchangeSession.Fail();
+                loopCleanupPending=false;
+            }
+            return;
+        }
+        loopCleanupPending=true;
         if(Keyboard.ForegroundGame && Keyboard.Escape){StopByUser();return;}
         if(now-loopSample<200)return;loopSample=now;
         var loading=condition[ConditionFlag.BetweenAreas] || condition[ConditionFlag.BetweenAreas51];
@@ -336,7 +364,7 @@ public sealed class Plugin : IDalamudPlugin
             {exchangeDeferredRound=loop.Completed;log.Warning("Exchange deferred before purchase at {Step}: {Shop}",previousStep,exchangeShop.Describe());}
             if(exchangeSession.Step==ExchangeStep.Failed){log.Warning("Exchange stopped at {Step}: {Shop}; ledger={Ledger}",previousStep,exchangeShop.Describe(),exchangeLedger.Error??"ok");exchangeShop.Suspend();loop.Stop(true);open=true;return;}
         }
-        var due=exchangeCatalog.Supported && exchangeLedger.Ready && exchangeLedger.Current!.Pending==null && config.Exchange.Enabled
+        var due=loop.CanStartExchange(snapshot) && exchangeCatalog.Supported && exchangeLedger.Ready && exchangeLedger.Current!.Pending==null && config.Exchange.Enabled
             && exchangeDeferredRound!=loop.Completed && exchangeCurrency>=config.Exchange.Threshold && NextExchange()!=null;
         // Do not submit a new queue while enabled exchange data or a previous transaction is unresolved.
         if(loop.Phase==LoopPhase.Requesting && config.Exchange.Enabled)

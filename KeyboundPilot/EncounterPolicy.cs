@@ -10,16 +10,22 @@ public sealed class EncounterPolicy
     public bool Update(long now,IReadOnlyList<KtgWord> enemies)
     {
         var triggered=false;
-        foreach(var prior in blockingProgress.ToArray())
+        // Dictionary.Remove is safe during enumeration on .NET Core 3+. Add new casts afterwards.
+        foreach(var prior in blockingProgress)
         {
-            var enemy=enemies.FirstOrDefault(x=>x.EntityId==prior.Key);
+            KtgWord? enemy=null;
+            for(var i=0;i<enemies.Count;i++)
+                if(enemies[i].EntityId==prior.Key){enemy=enemies[i];break;}
             if(enemy?.Cast==prior.Value.Cast)continue;
             // A vanished enemy or an early interruption is not an observed activation.
             if(enemy!=null && prior.Value.Progress>=90) {PauseUntil=Math.Max(PauseUntil,now+4000);triggered=true;}
             blockingProgress.Remove(prior.Key);
         }
-        foreach(var enemy in enemies)
+        for(var i=0;i<enemies.Count;i++)
+        {
+            var enemy=enemies[i];
             if(enemy.Cast is "動体感知ジャマー" or "呪いの視線")blockingProgress[enemy.EntityId]=(enemy.Cast,enemy.Progress);
+        }
         return triggered;
     }
     public bool Paused(long now)=>now<PauseUntil;

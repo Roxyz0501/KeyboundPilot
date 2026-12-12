@@ -1,3 +1,23 @@
+## 2026-12-12 - 1.0.17.10 idle and input work
+
+Compared with 1.0.17.9 on Windows x64, .NET 10.0.12 Release with tiered compilation disabled. One warmup followed by seven runs per case. Median managed bytes per operation from GC.GetAllocatedBytesForCurrentThread and median elapsed time from Stopwatch. These are offline component measurements. They exclude game rendering, OS key delivery, live addon lookup and real IME work.
+
+| Case | Operations per run | Bytes before → after | ns before → after |
+| --- | ---: | ---: | ---: |
+| Same-character exchange polling | 500,000 | 32 → 0 | 6.6 → 2.7 |
+| Normal settings | 500,000 | 48 → 0 | 8.4 → 6.1 |
+| Legacy obstruction settings | 500,000 | 96 → 0 | 13.4 → 6.4 |
+| Check one blocking cast among eight prompts | 100,000 | 192 → 0 | 75.9 → 22.9 |
+| Update motion and observed prompts | 30,000 | 3,248 → 88 | 798.0 → 514.3 |
+| Verify eighth target | 5,000 | 21,376 → 2,208 | 10,631.4 → 1,269.5 |
+| Paused after first prompt, per frame | 6,000 | 21,372.92 → 0.48 | 19,405.4 → 3.1 |
+| Direct input replay, per frame | 6,000 | 21,431.86 → 592.20 | 17,119.8 → 525.9 |
+
+- Synthetic eight-slot arrays, production text parser, simulated field and send callback. Replayed 60 frames per second, 100 ms key interval and 200 ms between answers. Direct replay produced the same frame and key trace. Target checks including the final send check fell from 6,001 to 1,474. Input field reads for the typing step fell from 6,000 to 948. A paused replay performed no further target checks after planning the word. These counts cover the typing step only. Focus, preparation and safety checks remain separate.
+- Compared 14,400 target queries over 200 deterministic synthetic arrays of 0–20 slots, including repeated IDs, hidden targets, missing readings, normalization and invalid IDs. All matched the full scan. Both versions produced identical full-scan output. Invalid slot counts were rejected.
+- No writes during unchanged ledger polling. Settings snapshots retain two immutable derived profiles at most and refresh on effective changes. No new network, persistence or background work. Shared source and embedded shared UI remain unchanged.
+- 748 offline checks include pause deadlines, disappearance, cancellation, cast endings, motion, observation expiry, settings and final-round exchange. Native fixtures and seven-language rendering passed. Live gameplay and real client frame times were not tested.
+
 ## 2026-11-23 - Shared Information tab
 
 - Canonical information and trailing-tab sources copied unchanged. One feature dependency: vnavmesh for reception/exchange NPC navigation. Tab order settings, information, language, support. Status reads only on initial display/refresh; installer opens only on explicit click. Existing gameplay/settings preserved. Shared text included in glyph coverage. No new runtime network or persistence writes.

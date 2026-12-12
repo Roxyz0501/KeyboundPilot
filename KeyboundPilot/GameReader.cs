@@ -32,7 +32,7 @@ internal sealed unsafe class GameReader(IGameGui gui)
     public bool SendDirect(char value)
     {
         var input=Input(out var addon);
-        if(input==null || !addon->IsReady || !input->Enabled || !input->IsActive || CompetingFocus())return false;
+        if(input==null || !addon->IsReady || !input->Enabled || !input->IsActive || CompetingFocus(input))return false;
         var current=EvaluatedText();
         if(current==null || current.Length>384)return false;
         if(value=='\r')
@@ -53,9 +53,10 @@ internal sealed unsafe class GameReader(IGameGui gui)
         return EvaluatedText()==next;
     }
     public bool FocusedNow() {var input=Input(out _);return input!=null && input->Enabled && input->IsActive;}
-    public bool CompetingFocus()
+    public bool CompetingFocus()=>CompetingFocus(Input(out _));
+    private static bool CompetingFocus(AtkComponentTextInput* input)
     {
-        var input=Input(out var addon);var stage=AtkStage.Instance();
+        var stage=AtkStage.Instance();
         if(stage==null || stage->AtkInputManager==null || stage->RaptureAtkUnitManager==null)return true;
         // A focused HUD/addon is not an active text editor. Only protect another text input.
         return stage->AtkInputManager->IsTextInputActive && (input==null || !input->IsActive);
@@ -65,21 +66,22 @@ internal sealed unsafe class GameReader(IGameGui gui)
     {
         var input=Input(out var addon);
         if(input==null || !input->Enabled) {FocusState="InputUnavailable";return false;}
-        if(CompetingFocus()) {FocusState="OtherTextInput";return false;}
+        if(CompetingFocus(input)) {FocusState="OtherTextInput";return false;}
         if(input->CollisionNode==null) {FocusState="MissingCollision";return false;}
-        var result=focus.Step(now,input->IsActive,()=>
+        var result=focus.Step(now,input->IsActive);
+        if(result==FocusResult.Requested)
         {
             // Activate the addon as well as its edit node; do not write text or invoke an answer callback.
             addon->Focus();
             FocusRequestAccepted=addon->SetFocusNode((AtkResNode*)input->CollisionNode);
-        });
+        }
         FocusState=result.ToString();return result==FocusResult.Ready;
     }
     public string? EvaluatedText()
     {
         var input=Input(out _);if(input==null)return null;
         var raw=input->EvaluatedString.AsSpan();if(raw.Length>1024)return null;
-        return SeString.Parse(raw).TextValue;
+        return raw.IsEmpty?"":SeString.Parse(raw).TextValue;
     }
     public void Refresh(bool excludeUnseen=true,bool readHealth=false)
     {
@@ -96,14 +98,14 @@ internal sealed unsafe class GameReader(IGameGui gui)
         sources.Clear();
         var words=new List<string>();
         foreach(var candidate in EncounterPolicy.Prioritize(enemies.Where(x=>seen.Eligible(x,excludeUnseen))))
-        {sources.TryAdd(candidate.Word,candidate.EntityId);if(!words.Contains(candidate.Word))words.Add(candidate.Word);}
+        {if(sources.TryAdd(candidate.Word,candidate.EntityId))words.Add(candidate.Word);}
         Words=words;
     }
     public bool StillVisible(string word,uint entityId=0)
     {
         if(entityId==0 && !sources.TryGetValue(word,out entityId))return false;
         var addon=gui.GetAddonByName<AtkUnitBase>("KTGEWord");
-        return addon!=null && addon->IsVisible && KtgArrayReader.TryRead(out var words) && words.Any(x=>x.Visible && x.EntityId==entityId && x.Word==word);
+        return addon!=null && addon->IsVisible && KtgArrayReader.IsVisible(entityId,word);
     }
     public uint Source(string word)=>sources.GetValueOrDefault(word);
     private static bool Visible(AtkResNode* node)

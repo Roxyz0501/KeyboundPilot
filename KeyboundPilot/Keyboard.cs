@@ -39,8 +39,9 @@ internal static class Keyboard
         }
     }
     public static bool Escape => (GetAsyncKeyState(0x1B) & 0x8000) != 0;
-    public static bool Modifier => new[] {0x11,0x12,0x5B,0x5C,0xA1}.Any(k=>(GetAsyncKeyState(k)&0x8000)!=0)
-        || (!heldShift && (GetAsyncKeyState(0xA0)&0x8000)!=0);
+    private static bool KeyDown(int key)=>(GetAsyncKeyState(key)&0x8000)!=0;
+    public static bool Modifier => KeyDown(0x11) || KeyDown(0x12) || KeyDown(0x5B) || KeyDown(0x5C)
+        || KeyDown(0xA1) || (!heldShift && KeyDown(0xA0));
     internal static bool SupportedModifiers(short mapping)=>mapping!=-1 && (mapping&0xFF00) is 0 or 0x100;
 
     public static bool TryMap(char c, out ushort scan)=>TryMap(c,out scan,out _);

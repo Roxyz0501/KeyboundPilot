@@ -14,9 +14,19 @@ public sealed class Configuration
     public bool LowHpEnabled {get;set;}
     public bool LowHpFirst {get;set;}
     public int LowHpThreshold {get;set;} = 50;
-    [System.Text.Json.Serialization.JsonIgnore] public InputSettings NormalInput => new(MinimumMs,MaximumMs,WaitMin,WaitMax,MistypeEnabled,TypoMin,TypoMax);
+    private InputSettings? normal,fallbackObstruction;
+    // The resolved values include defaults from legacy configurations. Reuse immutable snapshots
+    // only while every effective value matches, even when a single setting changes mid-word.
+    private InputSettings ResolveSettings(ref InputSettings? cached,int min,int max)
+    {
+        var waitMin=WaitMin;var waitMax=WaitMax;var typoMin=TypoMin;var typoMax=TypoMax;
+        if(cached!=null && cached.MinimumMs==min && cached.MaximumMs==max && cached.WaitMin==waitMin && cached.WaitMax==waitMax
+            && cached.MistypeEnabled==MistypeEnabled && cached.TypoMin==typoMin && cached.TypoMax==typoMax)return cached;
+        return cached=new(min,max,waitMin,waitMax,MistypeEnabled,typoMin,typoMax);
+    }
+    [System.Text.Json.Serialization.JsonIgnore] public InputSettings NormalInput => ResolveSettings(ref normal,MinimumMs,MaximumMs);
     [System.Text.Json.Serialization.JsonIgnore] public InputSettings ObstructionInput => ObstructionSettings
-        ?? NormalInput with {MinimumMs=ObstructionMinimumMs,MaximumMs=ObstructionMaximumMs};
+        ?? ResolveSettings(ref fallbackObstruction,ObstructionMinimumMs,ObstructionMaximumMs);
     public InputMode ResolveMode(bool obstructed,float? hpPercent)
     {
         var low=LowHpEnabled && hpPercent is >=0 and <=100 && hpPercent<LowHpThreshold;

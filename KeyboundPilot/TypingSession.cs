@@ -48,11 +48,21 @@ public sealed class TypingSession
     public void Tick(long now,bool ready,string? candidate,bool currentStillVisible,int min,int max,Func<char,bool> send,
         bool paused=false,bool composing=false,string? evaluated=null,int betweenWordsMs=0,bool directInput=false,int? betweenWordsMaximumMs=null,Action? onSubmitted=null)
     {
-        if(!Running)return;
+        if(BeginTick(now,ready,paused))
+            TickReady(now,candidate,currentStillVisible,min,max,send,composing,evaluated,betweenWordsMs,directInput,betweenWordsMaximumMs,onSubmitted);
+    }
+    // Advance pause/recovery clocks on every frame. Only a due tick needs fresh game text.
+    internal bool BeginTick(long now,bool ready,bool paused)
+    {
+        if(!Running)return false;
         if(cancelMistake){cancelMistake=false;RecoverIme(now);}
-        if(paused || !ready || ManualPaused) {if(pausedAt<0)pausedAt=now;Status=ManualPaused?"UserPaused":"Paused";return;}
+        if(paused || !ready || ManualPaused) {if(pausedAt<0)pausedAt=now;Status=ManualPaused?"UserPaused":"Paused";return false;}
         if(pausedAt>=0) {var delay=now-pausedAt;due+=delay;commitAt+=delay;pausedAt=-1;}
-        if(now<due)return;
+        return now>=due;
+    }
+    internal void TickReady(long now,string? candidate,bool currentStillVisible,int min,int max,Func<char,bool> send,
+        bool composing,string? evaluated,int betweenWordsMs,bool directInput,int? betweenWordsMaximumMs,Action? onSubmitted)
+    {
         if(mistakeSubmitted)
         {
             // A rejected answer can leave the same target and input text present.

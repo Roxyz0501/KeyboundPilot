@@ -19,6 +19,8 @@ public sealed class RoundLoop
     public int? ExitWaitSeconds(long now) => Active && !left && exitReadyAt>=0 && Phase is LoopPhase.Playing or LoopPhase.Leaving
         ? (int)((Math.Max(0,sampledExitDelay-Math.Max(0,now-exitReadyAt))+999)/1000) : null;
     public bool StopAfterCurrentRequested {get;private set;}
+    internal bool CanStartExchange(LoopSnapshot state)=>Phase is LoopPhase.Requesting or LoopPhase.Leaving
+        && !StopAfterCurrentRequested && state.Lobby && !state.InGame && !state.Queued;
     public void RequestStopAfterCurrent() {if(Active)StopAfterCurrentRequested=true;}
     public void ToggleStopAfterCurrent() {if(Active)StopAfterCurrentRequested=!StopAfterCurrentRequested;}
     public int Total {get;private set;}

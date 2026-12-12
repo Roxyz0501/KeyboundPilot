@@ -4,6 +4,7 @@ void Check(bool value, string what) { checks++; if (!value) throw new Exception(
 ObstructionTests.Run(Check);FinishRoundTests.Run(Check);HoldingsRefreshTests.Run(Check);
 ScoreTests.Run(Check);ScoreRecordingTests.Run(Check);ExitDelayTests.Run(Check);
 RematchTests.Run(Check);InputProfileTests.Run(Check);
+FrameTests.Run(Check);
 var samples = new List<(int, int)>();
 var sent = new List<char>();
 var s = new TypingSession((a,b) => { samples.Add((a,b)); return b-1; });

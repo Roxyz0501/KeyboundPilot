@@ -21,8 +21,10 @@ public sealed class ExchangeLedger(string directory) : IDisposable
         Poll();if(id==character)return;
         Flush();character=id;Current=null;Error=null;
         if(id==0 || disposed)return;
-        work=Task.Run(()=>Load(id));
+        work=LoadAsync(id);
     }
+    // Create the task closure only on a character change, never during steady-state polling.
+    private Task<State> LoadAsync(ulong id)=>Task.Run(()=>Load(id));
     public void Poll()
     {
         if(work is not {IsCompleted:true})return;
