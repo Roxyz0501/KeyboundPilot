@@ -1,13 +1,13 @@
 {
-  "version": "1.0.17.10",
-  "asset": "KeyboundPilot-1.0.17.10.zip",
-  "bytes": 260332,
-  "sha256": "ad8b555dcb76a50afb35ea8e91b0f27420b0ed742492b816b7f0977bb8eba0ac",
+  "version": "1.0.17.11",
+  "asset": "KeyboundPilot-1.0.17.11.zip",
+  "bytes": 263737,
+  "sha256": "cb0821b725aa867682df6056ef68a07dc7f4f3c7f3972fd17cef6e24d21034e1",
   "RepoUrl": "https://github.com/Roxyz0501/KeyboundPilot",
   "IconUrl": "https://raw.githubusercontent.com/Roxyz0501/KeyboundPilot/main/KeyboundPilot/images/icon.png",
   "prerelease": true,
   "live_game_verified": false,
   "tests": 748,
-  "localization_keys": 191,
+  "localization_keys": 192,
   "languages": 7
 }

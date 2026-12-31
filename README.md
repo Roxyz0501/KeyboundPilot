@@ -21,6 +21,8 @@ Individual downloads are available on [GitHub Releases](https://github.com/Roxyz
 
 The plugin window stays open after starting. Hover over the information icon to the right of Stop for instructions.
 
+The **Commands** tab lists both commands. Click the copy icon at the end of a row to copy the full command, including the slash. Copying a command does not run it.
+
 ## Looping
 
 In the Square, choose 1–9999 runs and press “▶ Loop” below the numeric field. The plugin approaches the reception NPC, talks to them, registers, plays and exits, then repeats until the selected number of runs is complete. Loop status shows the current run and completed count. If you start looping during a game, that game counts as the first run.
@@ -130,6 +132,8 @@ Dalamud のカスタムリポジトリに次のURLを登録し、Keybound Pilot 
 4. 一時停止ボタンで待機、再生ボタンで再開します。終了するには停止ボタン、Esc、または `/keyboundpilot stop` を使います。
 
 開始後もプラグイン画面は開いたままです。停止ボタンの右にある情報アイコンにマウスを合わせると、操作説明を読めます。
+
+「コマンド」タブで各コマンドの使い方を確認できます。行の右端にあるコピーアイコンを押すと、先頭のスラッシュを含むコマンド全文をコピーできます。コピーしただけでは実行されません。
 
 ### 周回の使い方
 

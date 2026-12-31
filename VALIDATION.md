@@ -1,3 +1,10 @@
+## 2027-01-01 - 1.0.17.11 command reference and installer listing
+
+- The registered command opens the plugin window. Only the trimmed, case-insensitive stop argument stops typing and looping. The same command tokens feed the two rows in the Commands tab. Existing queue behavior is unchanged.
+- Verified byte equality with all three shared templates. The native ImGui test switched the same command table across seven languages and checked the actual tab names, order, stable ID, two translated descriptions, one subcommand column and both row buttons. All 14 clicks delivered the exact input to an isolated clipboard handler. No game input or system clipboard access was used.
+- The four CJK font faces covered all 1,198 requested characters. The shared font strings load with the initial atlas. No new periodic work, settings writes, network calls or changes to the storage format.
+- Locked restore, clean Release build and 748 offline regression checks passed. Installer text checks compare the bilingual source and packaged fields. Live game interaction and the Dalamud installer window were not tested.
+
 ## 2026-12-12 - 1.0.17.10 idle and input work
 
 Compared with 1.0.17.9 on Windows x64, .NET 10.0.12 Release with tiered compilation disabled. One warmup followed by seven runs per case. Median managed bytes per operation from GC.GetAllocatedBytesForCurrentThread and median elapsed time from Stopwatch. These are offline component measurements. They exclude game rendering, OS key delivery, live addon lookup and real IME work.

@@ -11,6 +11,8 @@ unsafe partial class Program
   CheckHealthReader();CheckScoreReader();CheckInputSubmission();CheckActivityTimers();CheckKtgActivity();CheckExchangeConfirmation();
   ImGui.CreateContext();var io=ImGui.GetIO();io.IniFilename=null;io.DisplaySize=new Vector2(1440,900);io.DeltaTime=1f/60;
   var coverage=new GlyphCoverage();coverage.Include([Loc.FontText,GlyphCoverage.TypingCharacters]);
+  var commands=PilotCommands.Create();
+  coverage.Include(Loc.Codes.Select(commands.GetFontText).Append(DependencyFontText.Value));
   var synthetic="くえ ぶれいんぽっど ～ 〜 記録場所/霧の谷";
   if(!coverage.Include([synthetic]))throw new Exception("Dynamic additions must extend coverage");
   if(coverage.Include([synthetic]))throw new Exception("Repeated text must not rebuild coverage");
@@ -25,6 +27,8 @@ unsafe partial class Program
   }
   var textures=new Dictionary<ulong,(nint,int,int)>();
   for(int t=0;t<io.Fonts.Textures.Size;t++) {byte* pixels;int w=0,h=0,bpp=0;io.Fonts.GetTexDataAsRGBA32(t,&pixels,&w,&h,&bpp);io.Fonts.SetTexID(t,new ImTextureID((ulong)t+1));textures[(ulong)t+1]=((nint)pixels,w,h);}
+  Directory.CreateDirectory(args[1]);
+  CheckCommands(commands,fonts,textures,args[1]);
   for(var frame=0;frame<3;frame++)
   {
    ImGui.NewFrame();ImGui.SetNextWindowPos(new Vector2(20,20));ImGui.SetNextWindowSize(new Vector2(1400,860));
@@ -38,7 +42,7 @@ unsafe partial class Program
    }
    ImGui.End();ImGui.Render();
   }
-  Directory.CreateDirectory(args[1]);Render(ImGui.GetDrawData(),textures,Path.Combine(args[1],"fonts.bmp"));
+  Render(ImGui.GetDrawData(),textures,Path.Combine(args[1],"fonts.bmp"));
   Console.WriteLine("PASS: 4 font faces, dynamic glyph additions/coalescing, 7-language native ImGui rendering");
   Preview(fonts,textures,args[1]);SettingsPreview(fonts,textures,args[1]);ScorePreview(fonts,textures,args[1]);CheckStableRows();CheckNumberEditing();ExchangePreview(fonts,textures,args[1]);
   ImGui.DestroyContext();

@@ -2,10 +2,10 @@
   "Author": "Roxyz0501",
   "Name": "Keybound Pilot",
   "InternalName": "KeyboundPilot",
-  "AssemblyVersion": "1.0.17.10",
+  "AssemblyVersion": "1.0.17.11",
   "DalamudApiLevel": 15,
-  "Punchline": "キーバウンド・ブロウラーの自動入力と指定回数の周回。",
-  "Description": "キーバウンド・ブロウラーの出題を読み取り、キーボード操作またはバックグラウンドモードで回答するプラグインです。バリア強化・詠唱中の敵を優先し、入力禁止時は待機します。/keyboundpilot で画面を開き、設定で入力間隔を指定してください。通常は再生ボタンで開始。周回はスクウェアで回数を指定し、「▶ 周回」ボタンで申請から開始します。一時停止・停止もボタンで操作できます。",
+  "Punchline": "キーバウンド・ブロウラーの自動入力と周回 / Auto typing and loops for Keybound Brawler.",
+  "Description": "できること　キーバウンド・ブロウラーの出題に自動で回答し、指定した回数だけ参加申請から退出までを繰り返せます。\n主な操作　ゲーム中は「自動入力」タブの再生ボタンで開始します。周回するには、スクウェアで同じタブを開き、回数を指定して「周回」を押します。\n主なコマンド　/keyboundpilot で画面を開きます。/keyboundpilot stop で自動入力と周回を停止します。参加申請は取り消しません。\n\nFeatures — Automatically answer Keybound Brawler prompts and repeat the full cycle from registration to exit for a set number of runs.\nHow to use — During a game, press Play on the Auto typing tab. To repeat games, open the same tab in the Square, set the run count and press Loop.\nCommands — Enter /keyboundpilot to open the plugin window or /keyboundpilot stop to end auto typing and looping. You stay in the queue if already registered.",
   "Tags": [
     "gold saucer",
     "typing",

@@ -14,7 +14,7 @@ public sealed class Plugin : IDalamudPlugin
 {
     private readonly StandardPluginInfo dependencyInfo = new(new PluginDependency("vnavmesh", "vnavmesh", false,
         new InfoText("Automatic movement to reception and exchange NPCs.", "参加受付・交換NPCへの自動移動。", "Automatischer Weg zu Anmeldung und Tausch-NPCs.", "Déplacement automatique vers les PNJ d’inscription et d’échange.", "참가 접수 및 교환 NPC로 자동 이동.", "自动移动至参加接待及兑换NPC。", "自動移動至參加接待及兌換NPC。")));
-    private const string Command = "/keyboundpilot";
+    private readonly StandardPluginCommands commandsTab = PilotCommands.Create();
     private readonly IDalamudPluginInterface pi;
     private readonly ICommandManager commands;
     private readonly IFramework framework;
@@ -144,14 +144,15 @@ public sealed class Plugin : IDalamudPlugin
         if(client.TerritoryType!=LoopGameUi.GameTerritory)scoreHistory.EndSession();
         diagnostics = new DiagnosticRecorder(Path.Combine(pi.GetPluginConfigDirectory(),"diagnostics"));
         diagnosticReader = new DiagnosticReader(gui);
-        fonts = new LocalizedFonts(pi.UiBuilder.FontAtlas,log,[diagnostics.DirectoryPath]);
+        fonts = new LocalizedFonts(pi.UiBuilder.FontAtlas,log,
+            Loc.Codes.Select(commandsTab.GetFontText).Append(DependencyFontText.Value).Append(diagnostics.DirectoryPath));
         open = settings.Recovered || settings.LoadWarning != null;
         command = new CommandInfo((_, args) =>
         {
-            if (args.Trim().Equals("stop", StringComparison.OrdinalIgnoreCase)) StopByUser();
+            if (PilotCommands.IsStop(args)) StopByUser();
             else open = true;
         }) { HelpMessage = T("CommandHelp") };
-        commands.AddHandler(Command, command);
+        commands.AddHandler(PilotCommands.Root, command);
         framework.Update += Update;
         pi.UiBuilder.Draw += Draw;
         pi.UiBuilder.OpenMainUi += Open;
@@ -448,7 +449,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         uiCaptures = ImGui.GetIO().WantTextInput || ImGui.IsAnyItemActive();
         if (stopping || !open) return;
-        fonts.Ensure(reader.Words.Append(DependencyFontText.Value).Append(typing.CurrentWord).Concat(scorePanel.Names).Concat(config.Exchange.Enabled?exchangeCatalog.Items.Select(i=>i.Name):[]));
+        fonts.Ensure(reader.Words.Append(typing.CurrentWord).Concat(scorePanel.Names).Concat(config.Exchange.Enabled?exchangeCatalog.Items.Select(i=>i.Name):[]));
         exchangeVisible=false;
         using var font = fonts.Push(config.Language);
         ImGui.SetNextWindowSize(new Vector2(780, 940), ImGuiCond.FirstUseEver);
@@ -508,9 +509,12 @@ public sealed class Plugin : IDalamudPlugin
                     ImGui.EndTabItem();
                 }
                 if(ImGui.BeginTabItem(T("ScoreHistory")+"###ScoreHistory")){scorePanel.Draw(T,scoreFailures>=3,()=>scoreFailures=0);ImGui.EndTabItem();}
+                var code = config.Language ?? "en";
                 StandardPluginTabs.DrawStandardTrailingTabs(T("Settings"), "Settings", DrawSettings,
                     T("Language"), DrawLanguage, T("Support"), () =>
-                    StandardPluginTabs.DrawSupportContent(T("Support"), T("SupportText"), T("Recipient"), T("Donate")), StandardPluginInfo.Title(config.Language ?? "en"), () => dependencyInfo.Draw(pi, config.Language ?? "en"));
+                    StandardPluginTabs.DrawSupportContent(T("Support"), T("SupportText"), T("Recipient"), T("Donate")),
+                    infoLabel: StandardPluginInfo.Title(code), drawInfo: () => dependencyInfo.Draw(pi, code),
+                    commandsLabel: StandardPluginCommands.Title(code), drawCommands: () => commandsTab.Draw(code));
                 ImGui.EndTabBar();
             }
         }
@@ -552,7 +556,7 @@ public sealed class Plugin : IDalamudPlugin
         gameInventory.InventoryChangedRaw -= InventoryChanged;
         framework.Update -= Update; pi.UiBuilder.Draw -= Draw;
         pi.UiBuilder.OpenMainUi -= Open; pi.UiBuilder.OpenConfigUi -= Open;
-        client.Logout -= Logout; commands.RemoveHandler(Command);
+        client.Logout -= Logout; commands.RemoveHandler(PilotCommands.Root);
         shutdown.Dispose(); unload.Dispose(); settings.Dispose(); fonts.Dispose(); reader.Clear();
     }
 }
